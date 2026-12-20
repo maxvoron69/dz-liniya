@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Линия — приём заявок</title>
+    <style>
+        :root {
+            --accent: #4f6ef7;
+            --accent-dark: #3d56c9;
+            --bg: #f4f6fb;
+            --card: #ffffff;
+            --text: #1e2430;
+            --muted: #6b7480;
+            --border: #dde3ee;
+            --error: #d64545;
+            --ok-bg: #e6f6ec;
+            --ok-text: #1c7c46;
+            --badge-bg: #fff4dd;
+            --badge-text: #9a6a00;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .container {
+            max-width: 760px;
+            margin: 0 auto;
+            padding: 32px 16px 64px;
+        }
+
+        header { margin-bottom: 28px; }
+        header h1 { margin: 0 0 6px; font-size: 28px; }
+        header p { margin: 0; color: var(--muted); }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(30, 36, 48, 0.05);
+        }
+
+        .card + .card { margin-top: 24px; }
+
+        .card h2 { margin: 0 0 16px; font-size: 20px; }
+
+        .field { margin-bottom: 18px; }
+        .field label {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+
+        .counter { font-size: 12px; font-weight: 400; color: var(--muted); }
+        .counter.too-long { color: var(--error); }
+
+        .field input,
+        .field textarea {
+            width: 100%;
+            padding: 10px 12px;
+            font: inherit;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            background: #fbfcfe;
+            color: var(--text);
+        }
+
+        .field textarea { min-height: 120px; resize: vertical; }
+
+        .field input:focus,
+        .field textarea:focus {
+            outline: 2px solid var(--accent);
+            outline-offset: 0;
+            border-color: var(--accent);
+            background: #fff;
+        }
+
+        .field-error {
+            display: none;
+            margin: 6px 0 0;
+            color: var(--error);
+            font-size: 14px;
+        }
+        .field-error.visible { display: block; }
+
+        .field.invalid input,
+        .field.invalid textarea { border-color: var(--error); }
+
+        .submit-btn {
+            padding: 12px 28px;
+            font: inherit;
+            font-weight: 600;
+            color: #fff;
+            background: var(--accent);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: background 0.15s ease;
+        }
+        .submit-btn:hover { background: var(--accent-dark); }
+        .submit-btn:disabled { opacity: 0.6; cursor: default; }
+
+        .banner {
+            display: none;
+            margin-top: 16px;
+            padding: 12px 16px;
+            border-radius: 8px;
+            font-size: 15px;
+        }
+        .banner.success { display: block; background: var(--ok-bg); color: var(--ok-text); }
+
+        .empty-hint { margin: 0; color: var(--muted); }
+
+        .request {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 16px;
+        }
+        .request + .request { margin-top: 14px; }
+
+        .request-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 6px;
+        }
+
+        .request-number { font-weight: 700; }
+        .request-date { font-size: 13px; color: var(--muted); }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            font-size: 13px;
+            border-radius: 999px;
+            background: var(--badge-bg);
+            color: var(--badge-text);
+            white-space: nowrap;
+        }
+
+        /* категория из классификации */
+        .badge.cat-new { background: #e3ecff; color: #1d4fd7; }
+        .badge.cat-current { background: #ece3ff; color: #6d28d9; }
+        .badge.cat-other { background: #e6e8ee; color: #4a5261; }
+        /* признак ручной проверки */
+        .badge.review { background: #fde3e3; color: #b42323; }
+        /* состояние обработки */
+        .badge.status-pending { background: var(--badge-bg); color: var(--badge-text); }
+        .badge.status-done { background: var(--ok-bg); color: var(--ok-text); }
+
+        .request-subject { margin: 0 0 6px; font-weight: 600; }
+        .request-body {
+            margin: 0;
+            color: var(--muted);
+            white-space: pre-wrap;
+            word-break: break-word;
+        }
+
+        .request-summary {
+            margin: 12px 0 0;
+            padding: 10px 12px;
+            background: #f6f8fd;
+            border-left: 3px solid var(--accent);
+            border-radius: 0 8px 8px 0;
+            font-size: 14px;
+        }
+
+        .retry-btn {
+            margin-top: 12px;
+            padding: 8px 16px;
+            font: inherit;
+            font-size: 14px;
+            color: var(--accent-dark);
+            background: #eef2ff;
+            border: 1px solid #c9d4fb;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .retry-btn:hover { background: #e2e9ff; }
+        .retry-btn:disabled { opacity: 0.6; cursor: default; }
+
+        .usage-line { margin: 16px 0 0; font-size: 13px; color: var(--muted); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Учебная студия «Линия»</h1>
+            <p>Оставьте заявку — мы делаем лендинги и небольшие сайты для малого бизнеса.</p>
+        </header>
+
+        <section class="card">
+            <h2>Новая заявка</h2>
+            <form id="request-form" novalidate>
+                <div class="field" id="field-subject">
+                    <label for="subject">
+                        <span>Тема</span>
+                        <span class="counter" id="subject-counter">0/80</span>
+                    </label>
+                    <input type="text" id="subject" name="subject"
+                           placeholder="Например: Заказ нового сайта для кофейни"
+                           maxlength="80" autocomplete="off">
+                    <p class="field-error" id="error-subject"></p>
+                </div>
+
+                <div class="field" id="field-body">
+                    <label for="body">
+                        <span>Текст заявки</span>
+                        <span class="counter" id="body-counter">0/2000</span>
+                    </label>
+                    <textarea id="body" name="body" maxlength="2000"
+                              placeholder="Опишите задачу: что за бизнес, какой нужен сайт, есть ли сроки"></textarea>
+                    <p class="field-error" id="error-body"></p>
+                </div>
+
+                <button type="submit" class="submit-btn" id="submit-btn">Отправить заявку</button>
+                <p class="banner success" id="success-banner"></p>
+            </form>
+        </section>
+
+        <section class="card">
+            <h2>Список заявок <a href="/requests" style="font-size: 14px; font-weight: 400; margin-left: 8px;">открыть таблицу для просмотра →</a></h2>
+            <div id="requests-list">
+                <p class="empty-hint" id="empty-hint">Пока заявок нет. Отправьте первую — она появится здесь.</p>
+            </div>
+            <p class="usage-line" id="usage-line"></p>
+        </section>
+    </div>
+
+    <script>
+        const MAX_SUBJECT_LEN = 80;
+        const MAX_BODY_LEN = 2000;
+
+        const form = document.getElementById("request-form");
+        const subjectInput = document.getElementById("subject");
+        const bodyInput = document.getElementById("body");
+        const submitBtn = document.getElementById("submit-btn");
+        const successBanner = document.getElementById("success-banner");
+
+        // ---------- счётчики символов ----------
+
+        function updateCounter(input, counterEl, maxLen) {
+            const len = input.value.length;
+            counterEl.textContent = len + "/" + maxLen;
+            counterEl.classList.toggle("too-long", len > maxLen);
+        }
+        updateCounter(subjectInput, document.getElementById("subject-counter"), MAX_SUBJECT_LEN);
+        updateCounter(bodyInput, document.getElementById("body-counter"), MAX_BODY_LEN);
+        subjectInput.addEventListener("input", () =>
+            updateCounter(subjectInput, document.getElementById("subject-counter"), MAX_SUBJECT_LEN));
+        bodyInput.addEventListener("input", () =>
+            updateCounter(bodyInput, document.getElementById("body-counter"), MAX_BODY_LEN));
+
+        // ---------- сообщения об ошибках рядом с полем ----------
+
+        function setFieldError(fieldId, errorId, message) {
+            const field = document.getElementById(fieldId);
+            const errorEl = document.getElementById(errorId);
+            errorEl.textContent = message || "";
+            field.classList.toggle("invalid", Boolean(message));
+            errorEl.classList.toggle("visible", Boolean(message));
+        }
+
+        // пока пользователь печатает — сообщение об ошибке убираем
+        subjectInput.addEventListener("input", () => setFieldError("field-subject", "error-subject", ""));
+        bodyInput.addEventListener("input", () => setFieldError("field-body", "error-body", ""));
+
+        // ---------- дата в читаемом виде ----------
+
+        function formatDate(iso) {
+            const d = new Date(iso);
+            return d.toLocaleString("ru-RU", {
+                day: "2-digit", month: "2-digit", year: "numeric",
+                hour: "2-digit", minute: "2-digit"
+            });
+        }
+
+        // ---------- список заявок ----------
+
+        function categoryClass(category) {
+            if (category === "Новый заказ") return "cat-new";
+            if (category === "Текущий заказ") return "cat-current";
+            if (category === "Другое") return "cat-other";
+            return "";
+        }
+
+        function renderCard(r) {
+            const badges = [];
+            if (r.category) {
+                badges.push(`<span class="badge ${categoryClass(r.category)}">${escapeHtml(r.category)}</span>`);
+            }
+            if (r.needs_manual_review) {
+                badges.push('<span class="badge review">Требует ручной проверки</span>');
+            }
+            const statusClass = r.category ? "status-done" : "status-pending";
+            badges.push(`<span class="badge ${statusClass}">${escapeHtml(r.status)}</span>`);
+
+            const retry = r.category ? "" :
+                `<button type="button" class="retry-btn" data-id="${r.id}">Повторить классификацию</button>`;
+            const summary = r.summary ?
+                `<p class="request-summary">Кратко: ${escapeHtml(r.summary)}</p>` : "";
+
+            return `
+                <article class="request">
+                    <div class="request-head">
+                        <span class="request-number">Заявка № ${r.id}</span>
+                        ${badges.join(" ")}
+                        <span class="request-date">${formatDate(r.created_at)}</span>
+                    </div>
+                    <p class="request-subject">${escapeHtml(r.subject)}</p>
+                    <p class="request-body">${escapeHtml(r.body)}</p>
+                    ${summary}
+                    ${retry}
+                </article>
+            `;
+        }
+
+        async function loadRequests() {
+            const res = await fetch("/api/requests");
+            const data = await res.json();
+            const listEl = document.getElementById("requests-list");
+            const emptyHint = document.getElementById("empty-hint");
+
+            if (!data.requests.length) {
+                // при первой загрузке заглушку уже показываем, дальше — возвращаем её
+                if (!emptyHint) {
+                    listEl.innerHTML =
+                        '<p class="empty-hint">Пока заявок нет. Отправьте первую — она появится здесь.</p>';
+                }
+            } else {
+                listEl.innerHTML = data.requests.map(renderCard).join("");
+            }
+            loadUsage();
+        }
+
+        async function loadUsage() {
+            try {
+                const res = await fetch("/api/usage");
+                const usage = await res.json();
+                let text = `Обращений к модели сегодня: ${usage.used} из ${usage.limit}.`;
+                if (usage.demo_mode !== "off") {
+                    text += ` Демо-режим: ${usage.demo_mode} (реальных обращений к YandexGPT нет).`;
+                }
+                document.getElementById("usage-line").textContent = text;
+            } catch (err) {
+                // счётчик не критичен — при ошибке просто не показываем его
+            }
+        }
+
+        function showBanner(message, reasonText) {
+            successBanner.textContent = message || "";
+            if (reasonText) successBanner.textContent += ` Причина: ${reasonText}.`;
+            successBanner.classList.add("success");
+        }
+
+        // ---------- повторная классификация по кнопке ----------
+
+        document.getElementById("requests-list").addEventListener("click", async (event) => {
+            const btn = event.target.closest(".retry-btn");
+            if (!btn) return;
+            btn.disabled = true;
+            btn.textContent = "Обрабатываем…";
+            try {
+                const res = await fetch(`/api/requests/${btn.dataset.id}/classify`, { method: "POST" });
+                const data = await res.json();
+                showBanner(data.message, data.reason_text);
+                await loadRequests();
+            } catch (err) {
+                alert("Не удалось выполнить запрос. Убедитесь, что сервер запущен.");
+            } finally {
+                // список перерисовывается, кнопка в нём новая — восстанавливать нечего
+            }
+        });
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // ---------- отправка формы ----------
+
+        function validateForm(subject, body) {
+            const errors = {};
+            if (!subject) errors.subject = "Заполните тему заявки.";
+            else if (subject.length > MAX_SUBJECT_LEN)
+                errors.subject = `Тема слишком длинная: ${subject.length} символов, допустимо не более ${MAX_SUBJECT_LEN}.`;
+            if (!body) errors.body = "Заполните текст заявки.";
+            else if (body.length > MAX_BODY_LEN)
+                errors.body = `Текст слишком длинный: ${body.length} символов, допустимо не более ${MAX_BODY_LEN}.`;
+            return errors;
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            successBanner.classList.remove("success");
+
+            const subject = subjectInput.value.trim();
+            const body = bodyInput.value.trim();
+
+            // сначала проверяем на клиенте — сообщение появляется мгновенно
+            const localErrors = validateForm(subject, body);
+            setFieldError("field-subject", "error-subject", localErrors.subject || "");
+            setFieldError("field-body", "error-body", localErrors.body || "");
+            if (Object.keys(localErrors).length) return;
+
+            submitBtn.disabled = true;
+            try {
+                const res = await fetch("/api/requests", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json; charset=utf-8" },
+                    body: JSON.stringify({ subject, body })
+                });
+                const data = await res.json();
+
+                if (!res.ok) {
+                    // сервер вернул ошибки — показываем их рядом с полями
+                    setFieldError("field-subject", "error-subject", data.errors?.subject || "");
+                    setFieldError("field-body", "error-body", data.errors?.body || "");
+                    return;
+                }
+
+                form.reset();
+                updateCounter(subjectInput, document.getElementById("subject-counter"), MAX_SUBJECT_LEN);
+                updateCounter(bodyInput, document.getElementById("body-counter"), MAX_BODY_LEN);
+                showBanner(data.message, data.reason_text);
+                await loadRequests();
+            } catch (err) {
+                alert("Не удалось отправить заявку. Убедитесь, что сервер запущен.");
+            } finally {
+                submitBtn.disabled = false;
+            }
+        });
+
+        loadRequests();
+    </script>
+</body>
+</html>

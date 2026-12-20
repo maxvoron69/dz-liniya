@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Линия — поступившие заявки</title>
+    <style>
+        :root {
+            --accent: #4f6ef7;
+            --accent-dark: #3d56c9;
+            --bg: #f4f6fb;
+            --card: #ffffff;
+            --text: #1e2430;
+            --muted: #6b7480;
+            --border: #dde3ee;
+            --ok-bg: #e6f6ec;
+            --ok-text: #1c7c46;
+            --badge-bg: #fff4dd;
+            --badge-text: #9a6a00;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            line-height: 1.5;
+        }
+
+        .container { max-width: 1100px; margin: 0 auto; padding: 32px 16px 64px; }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+        header h1 { margin: 0 0 4px; font-size: 26px; }
+        header p { margin: 0; color: var(--muted); }
+
+        a.nav-link {
+            color: var(--accent-dark);
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+        }
+        a.nav-link:hover { text-decoration: underline; }
+
+        .card {
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(30, 36, 48, 0.05);
+        }
+        .card + .card { margin-top: 20px; }
+        .card h2 { margin: 0 0 14px; font-size: 19px; }
+
+        /* сводка по категориям */
+        .stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .stat {
+            padding: 8px 14px;
+            border-radius: 10px;
+            background: #f6f8fd;
+            border: 1px solid var(--border);
+            font-size: 14px;
+        }
+        .stat b { font-size: 16px; }
+        .stat.review { background: #fdeaea; border-color: #f3c6c6; color: #b42323; }
+
+        /* фильтр */
+        .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+        .filter-btn {
+            padding: 7px 14px;
+            font: inherit;
+            font-size: 14px;
+            border: 1px solid var(--border);
+            border-radius: 999px;
+            background: #fff;
+            color: var(--muted);
+            cursor: pointer;
+        }
+        .filter-btn:hover { border-color: var(--accent); color: var(--accent-dark); }
+        .filter-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+            font-weight: 600;
+        }
+
+        /* панель обновления */
+        .refresh-row {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .refresh-btn {
+            padding: 7px 16px;
+            font: inherit;
+            font-size: 14px;
+            color: var(--accent-dark);
+            background: #eef2ff;
+            border: 1px solid #c9d4fb;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+        .refresh-btn:hover { background: #e2e9ff; }
+
+        /* таблица заявок */
+        .table-wrap { overflow-x: auto; }
+        table { border-collapse: collapse; width: 100%; font-size: 14px; }
+        th, td {
+            text-align: left;
+            padding: 10px 12px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: top;
+        }
+        th {
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        td.num { white-space: nowrap; font-weight: 700; }
+        td.date { white-space: nowrap; color: var(--muted); font-size: 13px; }
+        td.subject { font-weight: 600; min-width: 130px; }
+        td.body-cell { min-width: 220px; word-break: break-word; color: var(--text); }
+        td.cat-cell { white-space: nowrap; }
+
+        .summary-line {
+            margin: 8px 0 0;
+            font-size: 13px;
+            color: var(--muted);
+            font-style: italic;
+            word-break: break-word;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            font-size: 12px;
+            border-radius: 999px;
+            background: var(--badge-bg);
+            color: var(--badge-text);
+            white-space: nowrap;
+            margin: 1px 0;
+        }
+        .badge.cat-new { background: #e3ecff; color: #1d4fd7; }
+        .badge.cat-current { background: #ece3ff; color: #6d28d9; }
+        .badge.cat-other { background: #e6e8ee; color: #4a5261; }
+        .badge.review { background: #fde3e3; color: #b42323; }
+        .badge.status-pending { background: var(--badge-bg); color: var(--badge-text); }
+        .badge.status-done { background: var(--ok-bg); color: var(--ok-text); }
+
+        .empty-hint { margin: 0; color: var(--muted); }
+        .usage-line { margin: 14px 0 0; font-size: 13px; color: var(--muted); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Поступившие заявки</h1>
+                <p>Учебная студия «Линия» — просмотр всех обращений клиентов</p>
+            </div>
+            <a class="nav-link" href="/">← Подать заявку</a>
+        </header>
+
+        <section class="card">
+            <h2>Сводка</h2>
+            <div class="stats" id="stats"></div>
+
+            <div class="filters" id="filters">
+                <button class="filter-btn active" data-filter="all">Все</button>
+                <button class="filter-btn" data-filter="Новый заказ">Новый заказ</button>
+                <button class="filter-btn" data-filter="Текущий заказ">Текущий заказ</button>
+                <button class="filter-btn" data-filter="Другое">Другое</button>
+                <button class="filter-btn" data-filter="review">Требуют проверки</button>
+                <button class="filter-btn" data-filter="pending">Без классификации</button>
+            </div>
+
+            <div class="refresh-row">
+                <button class="refresh-btn" id="refresh-btn">Обновить</button>
+                <span>Обновляется автоматически каждые 20 секунд. Последнее обновление: <span id="updated-at">—</span></span>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>№</th>
+                            <th>Дата</th>
+                            <th>Тема</th>
+                            <th>Текст заявки</th>
+                            <th>Категория</th>
+                            <th>Состояние</th>
+                        </tr>
+                    </thead>
+                    <tbody id="table-body">
+                        <tr><td colspan="6" class="empty-hint">Загрузка…</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p class="usage-line" id="usage-line"></p>
+        </section>
+    </div>
+
+    <script>
+        let allRequests = [];
+        let activeFilter = "all";
+
+        function escapeHtml(text) {
+            const div = document.createElement("div");
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(iso) {
+            if (!iso) return "—";
+            return new Date(iso).toLocaleString("ru-RU", {
+                day: "2-digit", month: "2-digit", year: "numeric",
+                hour: "2-digit", minute: "2-digit"
+            });
+        }
+
+        function categoryClass(category) {
+            if (category === "Новый заказ") return "cat-new";
+            if (category === "Текущий заказ") return "cat-current";
+            if (category === "Другое") return "cat-other";
+            return "";
+        }
+
+        // ---------- сводка ----------
+
+        function renderStats() {
+            const total = allRequests.length;
+            const by = { "Новый заказ": 0, "Текущий заказ": 0, "Другое": 0 };
+            let review = 0, pending = 0;
+            for (const r of allRequests) {
+                if (r.category in by) by[r.category] += 1;
+                if (!r.category) pending += 1;
+                if (r.needs_manual_review) review += 1;
+            }
+            document.getElementById("stats").innerHTML = `
+                <span class="stat">Всего: <b>${total}</b></span>
+                <span class="stat">Новый заказ: <b>${by["Новый заказ"]}</b></span>
+                <span class="stat">Текущий заказ: <b>${by["Текущий заказ"]}</b></span>
+                <span class="stat">Другое: <b>${by["Другое"]}</b></span>
+                <span class="stat">Без классификации: <b>${pending}</b></span>
+                <span class="stat review">Требуют проверки: <b>${review}</b></span>
+            `;
+        }
+
+        // ---------- таблица ----------
+
+        function matchesFilter(r) {
+            if (activeFilter === "all") return true;
+            if (activeFilter === "review") return Boolean(r.needs_manual_review);
+            if (activeFilter === "pending") return !r.category;
+            return r.category === activeFilter;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById("table-body");
+            const rows = allRequests.filter(matchesFilter);
+
+            if (!rows.length) {
+                tbody.innerHTML = '<tr><td colspan="6" class="empty-hint">Заявок нет. Как только поступит новая — она появится здесь.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = rows.map(r => {
+                const catBadges = r.category
+                    ? `<span class="badge ${categoryClass(r.category)}">${escapeHtml(r.category)}</span>`
+                    : '<span class="badge status-pending">нет категории</span>';
+                if (r.needs_manual_review) {
+                    catBadges += '<br><span class="badge review">Требует ручной проверки</span>';
+                }
+                const summary = r.summary
+                    ? `<p class="summary-line">Кратко: ${escapeHtml(r.summary)}</p>`
+                    : "";
+                const status = r.category
+                    ? '<span class="badge status-done">Классифицировано</span>'
+                    : `<span class="badge status-pending">${escapeHtml(r.status)}</span>`;
+
+                return `
+                    <tr>
+                        <td class="num">№ ${r.id}</td>
+                        <td class="date">${formatDate(r.created_at)}</td>
+                        <td class="subject">${escapeHtml(r.subject)}</td>
+                        <td class="body-cell">${escapeHtml(r.body)}${summary}</td>
+                        <td class="cat-cell">${catBadges}</td>
+                        <td>${status}</td>
+                    </tr>
+                `;
+            }).join("");
+        }
+
+        // ---------- загрузка данных ----------
+
+        async function loadData() {
+            try {
+                const res = await fetch("/api/requests");
+                const data = await res.json();
+                allRequests = data.requests;
+                renderStats();
+                renderTable();
+                document.getElementById("updated-at").textContent =
+                    new Date().toLocaleTimeString("ru-RU");
+            } catch (err) {
+                document.getElementById("table-body").innerHTML =
+                    '<tr><td colspan="6" class="empty-hint">Не удалось загрузить заявки. Убедитесь, что сервер запущен.</td></tr>';
+            }
+        }
+
+        async function loadUsage() {
+            try {
+                const res = await fetch("/api/usage");
+                const usage = await res.json();
+                let text = `Обращений к модели сегодня: ${usage.used} из ${usage.limit}.`;
+                if (usage.demo_mode !== "off") {
+                    text += ` Демо-режим: ${usage.demo_mode}.`;
+                }
+                document.getElementById("usage-line").textContent = text;
+            } catch (err) {
+                // счётчик не критичен
+            }
+        }
+
+        // ---------- фильтр и обновление ----------
+
+        document.getElementById("filters").addEventListener("click", (event) => {
+            const btn = event.target.closest(".filter-btn");
+            if (!btn) return;
+            activeFilter = btn.dataset.filter;
+            document.querySelectorAll(".filter-btn").forEach(b =>
+                b.classList.toggle("active", b === btn));
+            renderTable();
+        });
+
+        document.getElementById("refresh-btn").addEventListener("click", () => {
+            loadData();
+            loadUsage();
+        });
+
+        setInterval(loadData, 20000);
+
+        loadData();
+        loadUsage();
+    </script>
+</body>
+</html>

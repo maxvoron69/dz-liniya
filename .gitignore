@@ -1,0 +1,13 @@
+# Секреты
+.env
+
+# Каноничный шаблон — .env.example; этот файл с реальным ID каталога
+env.example.txt
+
+# Инструменты и локальные артефакты
+out/
+.idea/
+.v2c/
+.video_agent/
+__pycache__/
+tmpwebapp-*.log
